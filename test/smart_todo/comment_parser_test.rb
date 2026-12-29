@@ -107,6 +107,103 @@ module SmartTodo
       assert_equal("", todo[0].comment)
     end
 
+    def test_parse_todo_with_comment_on_the_same_line
+      ruby_code = <<~RUBY
+        # TODO(on: date('2019-08-04'), to: 'john@example.com') Remove this code once done
+        def hello
+        end
+      RUBY
+
+      todo = CommentParser.parse(ruby_code)
+      assert_equal(1, todo.size)
+      assert_equal("Remove this code once done\n", todo[0].comment)
+    end
+
+    def test_parse_todo_with_comment_on_the_same_line_after_a_colon
+      ruby_code = <<~RUBY
+        # TODO(on: date('2019-08-04'), to: 'john@example.com'): Remove this: it is unused
+        def hello
+        end
+      RUBY
+
+      todo = CommentParser.parse(ruby_code)
+      assert_equal("Remove this: it is unused\n", todo[0].comment)
+    end
+
+    def test_parse_todo_with_a_colon_and_comment_below
+      ruby_code = <<~RUBY
+        # TODO(on: date('2019-08-04'), to: 'john@example.com'):
+        #   Remove this code once done
+        def hello
+        end
+      RUBY
+
+      todo = CommentParser.parse(ruby_code)
+      assert_equal("Remove this code once done\n", todo[0].comment)
+    end
+
+    def test_parse_todo_with_comment_on_the_same_line_and_below
+      ruby_code = <<~RUBY
+        # TODO(on: date('2019-08-04'), to: 'john@example.com') Remove this code
+        #   once it is unused
+        # This is a regular comment
+        def hello
+        end
+      RUBY
+
+      todo = CommentParser.parse(ruby_code)
+      assert_equal("Remove this code\nonce it is unused\n", todo[0].comment)
+    end
+
+    def test_parse_todo_with_parentheses_and_multibyte_characters
+      ruby_code = <<~RUBY
+        # TODO(on: date('2019-08-04'), to: 'josé (admin)@example.com') Don't keep José's (old) code
+        def hello
+        end
+      RUBY
+
+      todo = CommentParser.parse(ruby_code)
+      assert_equal(["josé (admin)@example.com"], todo[0].assignees)
+      assert_equal("Don't keep José's (old) code\n", todo[0].comment)
+    end
+
+    [
+      "- remove this code",
+      "-- remove this code",
+      "* remove this code",
+      "/ remove this code",
+      "[cleanup] remove this code",
+      "if this is unused, remove it",
+      "&& notify(to: 'jane@example.com')",
+      "{ remove this code }",
+      "do this first",
+      "||= is slower here",
+      "# remove this code",
+    ].each do |text|
+      define_method("test_parse_todo_followed_by_text_that_is_also_ruby: #{text}") do
+        todo = CommentParser.parse("# TODO(on: date('2019-08-04'), to: 'john@example.com') #{text}\n")
+
+        assert_equal([:date], todo[0].events.map(&:method_name))
+        assert_equal(["john@example.com"], todo[0].assignees)
+        assert_equal("#{text}\n", todo[0].comment)
+      end
+    end
+
+    def test_parse_todo_followed_by_a_period
+      todo = CommentParser.parse("# TODO(on: date('2019-08-04'), to: 'john@example.com'). Remove this code\n")
+
+      assert_equal([:date], todo[0].events.map(&:method_name))
+      assert_equal(["john@example.com"], todo[0].assignees)
+      assert_equal("Remove this code\n", todo[0].comment)
+    end
+
+    def test_parse_todo_without_a_closing_parenthesis
+      todo = CommentParser.parse("# TODO(on: date('2019-08-04'), to: 'john@example.com'\n")
+
+      assert_equal(["john@example.com"], todo[0].assignees)
+      assert_equal("", todo[0].comment)
+    end
+
     def test_parse_todo_with_unindented_comment
       ruby_code = <<~RUBY
         # TODO(on: date('2019-08-04'), to: 'john@example.com')

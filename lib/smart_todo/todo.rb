@@ -102,7 +102,30 @@ module SmartTodo
     private
 
     def parse(source)
-      Prism.parse(source).value.statements.body.first.accept(Compiler.new(self))
+      call, text = split_call_and_text(source)
+      Prism.parse(call).value.statements.body.first.accept(Compiler.new(self))
+
+      text = text.strip.sub(/\A[:.](\s+|\z)/, "")
+      self << "#{text}\n" unless text.empty?
+    end
+
+    # The text after the call isn't Ruby, so it is split off before parsing. Parsed together,
+    # `TODO(...) - remove this` would be a subtraction.
+    def split_call_and_text(source)
+      depth = 0
+
+      Prism.lex(source).value.each do |token, _|
+        case token.type
+        when :PARENTHESIS_LEFT, :PARENTHESIS_LEFT_PARENTHESES
+          depth += 1
+        when :PARENTHESIS_RIGHT
+          depth -= 1
+          call_end = token.location.end_offset
+          return [source.byteslice(0, call_end), source.byteslice(call_end..)] if depth.zero?
+        end
+      end
+
+      [source, ""]
     end
   end
 end
