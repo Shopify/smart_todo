@@ -17,6 +17,8 @@ module SmartTodo
       end
 
       def parse_file(filepath)
+        return parse_erb_file(filepath) if File.extname(filepath) == ".erb"
+
         parse_comments(Prism.parse_file_comments(filepath), filepath)
       end
     else
@@ -25,6 +27,8 @@ module SmartTodo
       end
 
       def parse_file(filepath)
+        return parse_erb_file(filepath) if File.extname(filepath) == ".erb"
+
         parse_comments(Prism.parse_file(filepath).comments, filepath)
       end
     end
@@ -38,6 +42,11 @@ module SmartTodo
     end
 
     private
+
+    def parse_erb_file(filepath)
+      template = File.read(filepath, encoding: Encoding::UTF_8).scrub
+      parse(ErbComments.to_ruby(template), filepath)
+    end
 
     if defined?(Prism::InlineComment)
       def inline?(comment)

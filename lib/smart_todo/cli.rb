@@ -83,7 +83,7 @@ module SmartTodo
       if File.file?(path)
         [path]
       else
-        Dir["#{path}/**/*.rb"]
+        Dir["#{path}/**/*.{rb,erb}"]
       end
     end
 

@@ -213,6 +213,31 @@ module SmartTodo
       )
     end
 
+    def test_sends_a_slack_message_for_a_todo_in_an_erb_template
+      template = <<~ERB
+        <%# TODO(on: date('2015-03-01'), to: 'john@example.com') %>
+        <%#   Revisit the way we say hello. %>
+        <p>Hello</p>
+      ERB
+
+      stub_slack_request
+
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "show.html.erb"), template)
+        File.write(File.join(dir, "notes.txt"), template)
+
+        assert_output(".") do
+          CLI.new.run([dir, "--slack_token", "123", "--fallback_channel", "#general", "--dispatcher", "slack"])
+        end
+      end
+
+      assert_slack_message_sent(
+        "Hello :wave:,",
+        "show.html.erb",
+        "Revisit the way we say hello.",
+      )
+    end
+
     private
 
     def assert_slack_message_sent(*messages)
