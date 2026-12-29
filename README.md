@@ -40,6 +40,17 @@ When the TODO's event is met (i.e. a certain date is reached), the TODO's assign
   end
 ```
 
+TODOs in ERB templates work too, in comment tags and in Ruby comments:
+```erb
+<%# TODO(on: date('2019-07-01'), to: 'john@example.com') %>
+<%#   The API provider is modifying its endpoint, we need to modify our code. %>
+
+<%
+  # TODO(on: date('2019-07-01'), to: 'john@example.com')
+  #   The API provider is modifying its endpoint, we need to modify our code.
+%>
+```
+
 Documentation
 ----------------
 Please check out the GitHub [wiki](https://github.com/Shopify/smart_todo/wiki) for documentation and example on how to setup SmartTodo in your project.
